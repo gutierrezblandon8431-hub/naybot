@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA - Asistente Personal Inteligente</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Variables CSS para facilitar el cambio de tema */
+        :root {
+            --primary: #6C63FF;
+            --secondary: #8A84FF;
+            --bg: #F7F8FC;
+            --text-color: #1E1E1E;
+            --panel-bg: #FFFFFF;
+            --border-color: #E5E7EB;
+            --input-bg: #F3F4F6;
+        }
+
+        body.dark-mode {
+            --bg: #121826;
+            --text-color: #FFFFFF;
+            --panel-bg: #1E293B;
+            --border-color: #374151;
+            --input-bg: #2D3748;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .panel-bg { background-color: var(--panel-bg); transition: background-color 0.3s; }
+        .border-theme { border-color: var(--border-color); transition: border-color 0.3s; }
+        .input-theme { background-color: var(--input-bg); transition: background-color 0.3s; }
+
+        /* Animaciones para el indicador de escritura */
+        @keyframes bounce-typing {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        .typing-dot {
+            animation: bounce-typing 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        /* Ocultar scrollbar visualmente pero permitir scroll */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="h-screen w-full font-sans overflow-hidden">
+
+    <!-- Contenedor Principal (Layout 3 columnas en desktop, 1 en mobile) -->
+    <div class="flex h-full w-full max-w-[1600px] mx-auto">
+        
+        <!-- ÁREA DE CHAT (Centro/Izquierda) -->
+        <div class="flex-1 flex flex-col h-full border-r border-theme relative">
+            
+            <!-- Header -->
+            <header class="h-16 flex items-center justify-between px-6 border-b border-theme z-10 shadow-sm panel-bg">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center text-white shadow-sm" style="background-color: var(--primary)">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg leading-none">AURA</h1>
+                        <span class="text-xs text-green-500 flex items-center gap-1 mt-1">
+                            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                            Conectada y Analizando
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-500/10 transition-colors">
+                        <i data-lucide="moon" id="theme-icon" class="w-5 h-5"></i>
+                    </button>
+                    <button class="p-2 rounded-full hover:bg-gray-500/10 transition-colors hidden sm:block">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Historial Inteligente (Mensajes) -->
+            <div id="chat-container" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 no-scrollbar pb-32">
+                <div class="flex justify-center mb-8 mt-2">
+                    <span class="text-xs px-3 py-1 rounded-full bg-gray-500/10 opacity-70">
+                        Inicio de sesión - Asistente AURA Premium
+                    </span>
+                </div>
+                
+                <!-- Los mensajes se inyectan aquí vía JS -->
+            </div>
+
+            <!-- Indicador de Escritura (Oculto por defecto) -->
+            <div id="typing-indicator" class="hidden absolute bottom-24 left-6 flex gap-4 max-w-[80%]">
+                <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white mt-1 shadow-sm" style="background-color: var(--primary)">
+                    <i data-lucide="bot-message-square" class="w-4 h-4"></i>
+                </div>
+                <div class="p-4 rounded-2xl rounded-tl-sm shadow-sm flex items-center gap-1 panel-bg">
+                    <span class="w-2 h-2 rounded-full bg-gray-400 typing-dot"></span>
+                    <span class="w-2 h-2 rounded-full bg-gray-400 typing-dot"></span>
+                    <span class="w-2 h-2 rounded-full bg-gray-400 typing-dot"></span>
+                </div>
+            </div>
+
+            <!-- Entrada de texto -->
+            <div class="absolute bottom-0 w-full p-4 border-t border-theme bg-[var(--bg)]">
+                <form id="chat-form" class="flex items-end gap-2 p-2 rounded-2xl shadow-sm border border-theme input-theme">
+                    <button type="button" class="p-3 text-gray-400 hover:text-gray-600 transition-colors hidden sm:block">
+                        <i data-lucide="paperclip" class="w-5 h-5"></i>
+                    </button>
+                    
+                    <textarea 
+                        id="chat-input"
+                        placeholder="Escribe tu situación, objetivo o comando a AURA..."
+                        class="flex-1 bg-transparent border-none focus:ring-0 resize-none py-3 px-2 max-h-32 text-sm outline-none"
+                        rows="1"
+                    ></textarea>
+
+                    <button type="button" class="p-3 text-gray-400 hover:text-gray-600 transition-colors">
+                        <i data-lucide="mic" class="w-5 h-5"></i>
+                    </button>
+                    
+                    <button 
+                        type="submit" 
+                        id="send-btn"
+                        disabled
+                        class="p-3 rounded-xl text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed m-1 flex-shrink-0 shadow-sm"
+                        style="background-color: var(--secondary)"
+                    >
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </form>
+                <div class="text-center mt-2 text-[10px] text-gray-400 uppercase tracking-widest hidden sm:block">
+                    AURA Voice & Analytics Engine Activo
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL INTELIGENTE (Derecha) -->
+        <div class="hidden lg:flex w-80 flex-col p-6 overflow-y-auto space-y-6 panel-bg border-l border-theme pb-24">
+            
+            <!-- Sección de Objetivos -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2 opacity-80">
+                    <i data-lucide="target" class="w-4 h-4" style="color: var(--primary)"></i>
+                    Objetivos Actuales
+                </h3>
+                <div class="space-y-2">
+                    <div class="p-3 rounded-lg border border-theme text-sm">
+                        <div class="flex justify-between mb-2">
+                            <span>Aprobar Matemáticas</span>
+                            <span class="font-bold text-xs" style="color: var(--primary)">65%</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-gray-200/20 overflow-hidden">
+                            <div class="h-full rounded-full" style="width: 65%; background-color: var(--primary)"></div>
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-lg border border-theme text-sm">
+                        <div class="flex justify-between mb-2">
+                            <span>Meditar diario (30 días)</span>
+                            <span class="font-bold text-xs" style="color: var(--primary)">40%</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-gray-200/20 overflow-hidden">
+                            <div class="h-full rounded-full" style="width: 40%; background-color: var(--primary)"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección de Hábitos -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2 opacity-80">
+                    <i data-lucide="check-circle" class="w-4 h-4" style="color: var(--primary)"></i>
+                    Hábitos de Hoy
+                </h3>
+                <div class="space-y-2">
+                    <label class="flex items-center gap-3 p-2 hover:bg-gray-500/5 rounded-lg cursor-pointer transition-colors">
+                        <input type="checkbox" checked class="w-4 h-4 rounded text-indigo-600" style="accent-color: var(--primary)" onchange="toggleHabit(this)">
+                        <span class="text-sm line-through opacity-50">Beber 2L Agua</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-2 hover:bg-gray-500/5 rounded-lg cursor-pointer transition-colors">
+                        <input type="checkbox" class="w-4 h-4 rounded text-indigo-600" style="accent-color: var(--primary)" onchange="toggleHabit(this)">
+                        <span class="text-sm">Lectura 20 mins</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-2 hover:bg-gray-500/5 rounded-lg cursor-pointer transition-colors">
+                        <input type="checkbox" class="w-4 h-4 rounded text-indigo-600" style="accent-color: var(--primary)" onchange="toggleHabit(this)">
+                        <span class="text-sm">Cero pantallas 1h antes de dormir</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Agenda / Recordatorios -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2 opacity-80">
+                    <i data-lucide="calendar" class="w-4 h-4" style="color: var(--primary)"></i>
+                    Agenda Rápida
+                </h3>
+                <div class="p-3 rounded-lg border border-theme text-sm space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="font-bold mt-0.5" style="color: var(--primary)">14:00</div>
+                        <div>
+                            <div class="font-semibold">Sesión de Estudio</div>
+                            <div class="text-xs opacity-60">Bloqueo de tiempo profundo</div>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <div class="font-bold mt-0.5" style="color: var(--primary)">17:30</div>
+                        <div>
+                            <div class="font-semibold">Entrenamiento Físico</div>
+                            <div class="text-xs opacity-60">Cardio / Estiramientos</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estadísticas Personales -->
+            <div class="space-y-3 mt-auto pt-6">
+                <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2 opacity-80">
+                    <i data-lucide="activity" class="w-4 h-4" style="color: var(--primary)"></i>
+                    Pulso de Productividad
+                </h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="p-3 rounded-lg border border-theme text-center">
+                        <div class="text-2xl font-bold" style="color: var(--primary)">85%</div>
+                        <div class="text-[10px] uppercase opacity-70 mt-1">Eficiencia</div>
+                    </div>
+                    <div class="p-3 rounded-lg border border-theme text-center">
+                        <div class="text-2xl font-bold" style="color: var(--primary)">4.5h</div>
+                        <div class="text-[10px] uppercase opacity-70 mt-1">Deep Work</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Script de Lógica -->
+    <script>
+        // Inicializar iconos de Lucide
+        lucide.createIcons();
+
+        // Elementos del DOM
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const chatContainer = document.getElementById('chat-container');
+        const typingIndicator = document.getElementById('typing-indicator');
+
+        // Variables de estado
+        let isDarkMode = false;
+
+        // --- SISTEMA DE TEMA (Claro/Oscuro) ---
+        themeToggle.addEventListener('click', () => {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('dark-mode', isDarkMode);
+            
+            // Cambiar icono
+            themeIcon.setAttribute('data-lucide', isDarkMode ? 'sun' : 'moon');
+            lucide.createIcons();
+        });
+
+        // --- LÓGICA DE TEXTAREA (Auto-resize y Activación de botón) ---
+        chatInput.addEventListener('input', function() {
+            // Auto-resize
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+            
+            // Activar/Desactivar botón enviar
+            if (this.value.trim() !== '') {
+                sendBtn.removeAttribute('disabled');
+                sendBtn.style.backgroundColor = 'var(--primary)';
+            } else {
+                sendBtn.setAttribute('disabled', 'true');
+                sendBtn.style.backgroundColor = 'var(--secondary)';
+            }
+        });
+
+        chatInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (this.value.trim() !== '') {
+                    chatForm.dispatchEvent(new Event('submit'));
+                }
+            }
+        });
+
+        // --- FORMATEO DE MENSAJES DE AURA (Markdown simple) ---
+        function formatAuraMessage(text) {
+            const lines = text.split('\n');
+            let formattedHtml = '';
+            
+            lines.forEach(line => {
+                if (line.startsWith('**') && line.endsWith('**')) {
+                    const cleanText = line.replace(/\*\*/g, '');
+                    formattedHtml += `<h4 class="font-bold mt-3 mb-1 text-[15px]">${cleanText}</h4>`;
+                } else if (line.startsWith('* ')) {
+                    const cleanText = line.replace('* ', '');
+                    formattedHtml += `<li class="ml-4 list-disc text-sm">${cleanText}</li>`;
+                } else if (line.startsWith('- ')) {
+                    const cleanText = line.replace('- ', '');
+                    formattedHtml += `<li class="ml-4 list-disc text-sm">${cleanText}</li>`;
+                } else if (line.trim() !== '') {
+                    formattedHtml += `<p class="text-sm leading-relaxed min-h-[1rem]">${line}</p>`;
+                } else {
+                    formattedHtml += `<div class="h-2"></div>`; // Espaciado para saltos de línea vacíos
+                }
+            });
+            
+            return formattedHtml;
+        }
+
+        // --- SISTEMA DE CHAT ---
+        function addMessage(sender, content) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `flex gap-4 max-w-[85%] ${sender === 'user' ? 'ml-auto flex-row-reverse' : ''}`;
+            
+            const avatarHtml = sender === 'aura' 
+                ? `<div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white mt-1 shadow-sm" style="background-color: var(--primary)">
+                     <i data-lucide="bot-message-square" class="w-4 h-4"></i>
+                   </div>`
+                : `<div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white mt-1 bg-gray-400 shadow-sm">
+                     <i data-lucide="user" class="w-4 h-4"></i>
+                   </div>`;
+                   
+            const bubbleHtml = sender === 'user'
+                ? `<div class="p-4 rounded-2xl shadow-sm rounded-tr-sm text-white" style="background-color: var(--primary)">
+                     <p class="text-sm">${content.replace(/\n/g, '<br>')}</p>
+                   </div>`
+                : `<div class="p-4 rounded-2xl shadow-sm rounded-tl-sm panel-bg">
+                     ${formatAuraMessage(content)}
+                   </div>`;
+                   
+            msgDiv.innerHTML = avatarHtml + bubbleHtml;
+            chatContainer.appendChild(msgDiv);
+            lucide.createIcons({ root: msgDiv }); // Renderizar iconos en el nuevo mensaje
+            
+            // Scroll to bottom
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // --- MANEJO DEL ENVÍO ---
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            // 1. Mostrar mensaje del usuario
+            addMessage('user', text);
+            
+            // 2. Limpiar input
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+            sendBtn.setAttribute('disabled', 'true');
+            sendBtn.style.backgroundColor = 'var(--secondary)';
+            
+            // 3. Mostrar indicador de escritura de Aura
+            typingIndicator.classList.remove('hidden');
+            scrollToBottom();
+
+            // 4. Simular respuesta de AURA
+            setTimeout(() => {
+                typingIndicator.classList.add('hidden');
+                
+                const botResponse = `**RESUMEN:**
+He analizado tu situación y he preparado una estrategia adaptada a tus necesidades actuales.
+
+**ANÁLISIS:**
+Lo que mencionas es completamente normal. A menudo, la falta de estructura puede generar estrés o procrastinación, especialmente cuando intentamos equilibrar los estudios con el desarrollo personal. Observo una excelente oportunidad para aplicar técnicas de micro-hábitos.
+
+**RECOMENDACIONES:**
+- **Acción 1:** Aplica la "Regla de los 2 minutos". Si una tarea toma menos de ese tiempo (como organizar tu escritorio), hazla de inmediato.
+- **Acción 2:** Divide tu próxima sesión de estudio usando la Técnica Pomodoro (25 min de enfoque x 5 min de descanso).
+- **Acción 3:** Marca en el panel derecho (Hábitos) cuando bebas agua, es un pequeño paso para construir disciplina.
+
+**PLAN DE ACCIÓN:**
+Empecemos bloqueando 25 minutos hoy a las 14:00 (como indica tu agenda rápida) dedicados exclusivamente a la tarea más importante que tengas pendiente.
+
+**RESULTADO ESPERADO:**
+Obtendrás una victoria temprana ("quick win") que aumentará tu motivación y reducirá la ansiedad general, permitiéndote retomar el control de tu día.`;
+
+                addMessage('aura', botResponse);
+            }, 2500); // 2.5 segundos de simulación analítica
+        });
+
+        // --- INTERACTIVIDAD BÁSICA DEL PANEL ---
+        function toggleHabit(checkbox) {
+            const span = checkbox.nextElementSibling;
+            if (checkbox.checked) {
+                span.classList.add('line-through', 'opacity-50');
+            } else {
+                span.classList.remove('line-through', 'opacity-50');
+            }
+        }
+
+        // Mensaje inicial de bienvenida
+        window.addEventListener('DOMContentLoaded', () => {
+            const initialMessage = `**RESUMEN:**
+He inicializado el sistema correctamente. Soy AURA, tu asistente personal inteligente.
+
+**ANÁLISIS:**
+Tu entorno de trabajo está listo. He sincronizado la interfaz con los parámetros de diseño premium en formato web estándar (HTML/CSS/JS). Los módulos de productividad y el panel inteligente a tu derecha están activos.
+
+**RECOMENDACIONES:**
+* **Acción 1:** Revisa tus objetivos y hábitos en el panel lateral.
+* **Acción 2:** Prueba alternar el tema visual usando el icono de la luna arriba a la derecha.
+* **Acción 3:** Cuéntame en qué estás trabajando o qué desafío enfrentas hoy para que te proporcione retroalimentación analítica.
+
+**PLAN DE ACCIÓN:**
+Escribe un mensaje en el cuadro inferior para comenzar nuestra primera sesión de planificación y desarrollo personal.`;
+            
+            addMessage('aura', initialMessage);
+        });
+
+    </script>
+</body>
+</html>
